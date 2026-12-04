@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Swim Splitter">
+<meta name="theme-color" content="#0b6e99">
+<title>Swim Splitter</title>
+<style>
+:root{--bg:#eef4f8;--card:#fff;--tx:#10222e;--mu:#62788a;--pr:#0b6e99;--bd:#d3e0e9;--er:#c62828;--ok:#1b8a4b}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1820;--card:#142632;--tx:#e8f1f6;--mu:#8fa8b8;--pr:#3aa7d6;--bd:#254255;--er:#ff6b6b;--ok:#4cd68a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:var(--pr);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:20px}
+nav{display:flex;gap:6px;margin-top:10px}
+nav button{flex:1;padding:9px;border:0;border-radius:8px;background:rgba(255,255,255,.2);color:#fff;font-size:15px;font-weight:600}
+nav button.on{background:#fff;color:var(--pr)}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+input,textarea{width:100%;font-size:16px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-family:inherit}
+button{font-size:15px;font-family:inherit}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.row:first-child{margin-top:0}
+.btn{flex:1;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-weight:600}
+.pri{background:var(--pr);color:#fff;border-color:var(--pr)}
+.x{width:42px;flex:none;border:0;background:none;color:var(--er);font-size:20px}
+.lap{display:grid;grid-template-columns:52px 1fr 1fr;gap:8px;align-items:center;margin-top:8px}
+.lap b{color:var(--mu);font-size:14px}
+.t{text-align:center;font-variant-numeric:tabular-nums;font-size:18px}
+.sp{font-variant-numeric:tabular-nums;font-size:18px;font-weight:700;color:var(--ok);text-align:center}
+.sp.e{color:var(--er);font-size:13px}
+.hint{color:var(--mu);font-size:13px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:8px}
+th,td{padding:5px 4px;text-align:center;border-bottom:1px solid var(--bd);font-size:15px}
+th{color:var(--mu);font-size:12px}
+.meta{color:var(--mu);font-size:13px}
+.note{margin-top:6px;padding:8px;background:var(--bg);border-radius:8px;font-size:14px;white-space:pre-wrap}
+#modal,#sModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+#modal.show,#sModal.show{display:flex}
+#modal .card,#sModal .card{width:100%;max-width:420px;margin:0}
+#modal label,#sModal label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:30}
+#toast.show{opacity:1}
+</style></head><body>
+<header><div class="row" style="margin:0"><h1 style="flex:1">🏊 Swim Splitter</h1><button id="cog" class="x" style="color:#fff;font-size:22px" aria-label="Pengaturan">⚙️</button></div>
+<nav><button id="n1" class="on">Input</button><button id="n2">Riwayat</button></nav></header>
+<main>
+<div id="v1"><p class="hint">Ketik angka saja, format otomatis: <b>011013</b> → 01:10.13 (menit:detik.1/100 detik). Masukkan waktu total tiap lap, split dihitung otomatis.</p>
+<div id="list"></div>
+<button class="btn pri" id="addSwim" style="width:100%">+ Add Swim (tambah perenang)</button></div>
+<div id="v2" hidden>
+<div class="row"><input id="q" type="search" placeholder="Cari nama / no. acara"><button class="btn" id="sy" style="flex:none;padding:10px 14px">↻</button><button class="btn pri" id="exp" style="flex:none;padding:10px 14px">Excel</button></div>
+<div id="hist" style="margin-top:12px"></div></div>
+</main>
+<div id="modal"><div class="card">
+<h3 style="margin:0 0 4px">Simpan hasil</h3>
+<label>Nama perenang</label><input id="mName">
+<label>Nomor acara</label><input id="mEvent" placeholder="mis. 102 - 100m Gaya Bebas">
+<label>Catatan</label><textarea id="mNote" rows="3" placeholder="Catatan untuk perenang"></textarea>
+<div class="row" style="margin-top:14px"><button class="btn" id="mCancel">Batal</button><button class="btn pri" id="mOk">Simpan</button></div>
+</div></div>
+<div id="sModal"><div class="card"><h3 style="margin:0 0 4px">Pengaturan Google Sheets</h3><p class="hint">Tempel URL Web App dari Apps Script dan kode akses yang Anda tulis di skrip. Kosongkan untuk mode lokal saja.</p>
+<label>URL Web App</label><input id="sUrl" placeholder="https://script.google.com/macros/s/.../exec" autocapitalize="off" autocorrect="off">
+<label>Kode akses</label><input id="sKey" autocapitalize="off" autocorrect="off">
+<div class="row" style="margin-top:14px"><button class="btn" id="sCancel">Tutup</button><button class="btn pri" id="sOk">Simpan &amp; tes</button></div></div></div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mk=()=>({id:uid(),name:'',laps:['','']});
+let sw=LS('ss_draft')||[],recs=LS('ss_recs')||[],saving=null;
+if(!sw.length)sw=[mk()];
+let cfg=LS('ss_cfg')||{url:'',key:''},dels=LS('ss_del')||[],busy=false;
+async function api(o){const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify({...o,key:cfg.key})});const j=await r.json();if(!j.ok)throw new Error(j.error||'gagal');return j}
+async function sync(quiet){if(!cfg.url||busy||!navigator.onLine)return;busy=true;try{
+for(const id of dels.slice()){await api({action:'delete',id});dels=dels.filter(x=>x!=id);LS('ss_del',dels)}
+for(const r of recs.filter(r=>!r.synced)){await api({action:'save',rec:r});r.synced=true;LS('ss_recs',recs)}
+const j=await api({action:'list'}),have=new Set(recs.map(r=>r.id));
+j.recs.forEach(r=>{if(!have.has(r.id)&&!dels.includes(r.id)){r.synced=true;recs.push(r)}});
+recs.sort((a,b)=>b.date.localeCompare(a.date));LS('ss_recs',recs);if(!quiet)toast('Sinkron ✓')
+}catch(e){if(!quiet)toast('Sinkron gagal: '+e.message)}busy=false;if(!$('#v2').hidden)hist()}
+const persist=()=>LS('ss_draft',sw);
+const fmtIn=v=>{const d=v.replace(/\D/g,'').slice(-6);if(!d)return'';const p=d.padStart(6,'0');return p.slice(0,2)+':'+p.slice(2,4)+'.'+p.slice(4)};
+const toCs=t=>{const m=/^(\d\d):(\d\d)\.(\d\d)$/.exec(t);if(!m||+m[2]>59)return null;return(+m[1]*60+ +m[2])*100+ +m[3]};
+const fmt=cs=>{const m=Math.floor(cs/6000),s=Math.floor(cs%6000/100),c=cs%100,p=n=>String(n).padStart(2,'0');return p(m)+':'+p(s)+'.'+p(c)};
+function calc(laps){let prev=0;return laps.map(t=>{if(!t)return{};const cs=toCs(t);if(cs===null)return{err:'format?'};if(cs<prev)return{err:'< lap sebelumnya'};const r={cs,split:cs-prev};prev=cs;return r})}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000)}
+function draw(){
+$('#list').innerHTML=sw.map(s=>`<section class="card" data-id="${s.id}">
+<div class="row"><input class="nm" placeholder="Nama perenang" value="${esc(s.name)}"><button class="x" data-a="del" aria-label="Hapus">✕</button></div>
+<div class="lap"><span></span><b style="text-align:center">Waktu total</b><b style="text-align:center">Split</b></div>
+${s.laps.map((t,i)=>`<div class="lap"><b>Lap ${i+1}</b><input class="t" inputmode="numeric" placeholder="00:00.00" data-i="${i}" value="${t}"><div class="sp"></div></div>`).join('')}
+<div class="row"><button class="btn" data-a="rm">− Lap</button><button class="btn" data-a="add">+ Lap</button><button class="btn pri" data-a="save">Simpan</button></div></section>`).join('');
+sw.forEach(upd)}
+function upd(s){const c=document.querySelector(`[data-id="${s.id}"]`);if(!c)return;const r=calc(s.laps);c.querySelectorAll('.sp').forEach((e,i)=>{const x=r[i];e.className='sp'+(x.err?' e':'');e.textContent=x.err||(x.split!=null?fmt(x.split):'–')})}
+$('#list').addEventListener('input',e=>{const c=e.target.closest('.card');if(!c)return;const s=sw.find(x=>x.id==c.dataset.id);
+if(e.target.classList.contains('nm'))s.name=e.target.value;
+else if(e.target.classList.contains('t')){const v=fmtIn(e.target.value);e.target.value=v;s.laps[+e.target.dataset.i]=v;upd(s)}
+persist()});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.closest('.card'),s=sw.find(x=>x.id==c.dataset.id),a=b.dataset.a;
+if(a=='add')s.laps.push('');
+else if(a=='rm'){if(s.laps.length>1)s.laps.pop()}
+else if(a=='del'){if(!confirm('Hapus perenang ini dari layar input?'))return;sw=sw.filter(x=>x!==s);if(!sw.length)sw=[mk()]}
+else if(a=='save'){const r=calc(s.laps);if(!r.some(x=>x.cs!=null)||r.some(x=>x.err))return toast('Isi waktu lap dengan benar dulu');saving=s;$('#mName').value=s.name;$('#modal').classList.add('show');return}
+persist();draw()});
+$('#addSwim').onclick=()=>{sw.push(mk());persist();draw();window.scrollTo(0,document.body.scrollHeight)};
+$('#mCancel').onclick=()=>$('#modal').classList.remove('show');
+$('#mOk').onclick=()=>{const name=$('#mName').value.trim();if(!name)return toast('Nama wajib diisi');
+const r=calc(saving.laps),laps=[];r.forEach((x,i)=>{if(x.cs!=null)laps.push({t:fmt(x.cs),s:fmt(x.split)})});
+recs.unshift({id:uid(),name,event:$('#mEvent').value.trim(),note:$('#mNote').value.trim(),date:new Date().toISOString(),laps,synced:false});
+LS('ss_recs',recs);sync(true);saving.name=name;persist();draw();$('#mEvent').value=$('#mNote').value='';$('#modal').classList.remove('show');toast('Tersimpan ✓')};
+function tab(n){$('#v1').hidden=n!=1;$('#v2').hidden=n!=2;$('#n1').classList.toggle('on',n==1);$('#n2').classList.toggle('on',n==2);if(n==2){hist();sync(true)}}
+$('#n1').onclick=()=>tab(1);$('#n2').onclick=()=>tab(2);
+const flt=()=>{const q=$('#q').value.toLowerCase();return recs.filter(r=>(r.name+' '+r.event).toLowerCase().includes(q))};
+function hist(){const l=flt();$('#hist').innerHTML=l.length?l.map(r=>`<div class="card"><div class="row"><div style="flex:1"><b>${esc(r.name)}</b>${cfg.url?(r.synced?' ☁️':' ⏳'):''}<div class="meta">Acara: ${esc(r.event)||'-'} · ${new Date(r.date).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</div></div><button class="x" data-d="${r.id}" aria-label="Hapus">🗑</button></div>
+<table><tr><th>LAP</th><th>TOTAL</th><th>SPLIT</th></tr>${r.laps.map((x,i)=>`<tr><td>${i+1}</td><td>${x.t}</td><td><b>${x.s}</b></td></tr>`).join('')}</table>
+${r.note?`<div class="note">📝 ${esc(r.note)}</div>`:''}</div>`).join(''):'<p class="hint">Belum ada riwayat tersimpan.</p>'}
+$('#q').oninput=hist;
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b&&confirm('Hapus riwayat ini?')){const d=recs.find(r=>r.id==b.dataset.d);if(d&&d.synced&&cfg.url){dels.push(d.id);LS('ss_del',dels)}recs=recs.filter(r=>r.id!=b.dataset.d);LS('ss_recs',recs);hist();sync(true)}});
+// ---- Export Excel (.xlsx tanpa library) ----
+function crc32(b){let t=crc32.t;if(!t){t=crc32.t=[];for(let n=0,c;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}let r=-1;for(let i=0;i<b.length;i++)r=t[(r^b[i])&255]^(r>>>8);return(r^-1)>>>0}
+function zip(files){const e=new TextEncoder(),parts=[],cen=[];let off=0,n=0,cs=0;
+for(const[name,s]of Object.entries(files)){const nb=e.encode(name),d=e.encode(s),crc=crc32(d);
+const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);
+const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+parts.push(h,nb,d);cen.push(c,nb);off+=30+nb.length+d.length;cs+=46+nb.length;n++}
+const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,n,true);z.setUint16(10,n,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+return new Blob([...parts,...cen,z],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+$('#exp').onclick=()=>{const l=flt();if(!l.length)return toast('Tidak ada data');
+const rows=[['Tanggal','Nama','No. Acara','Lap','Waktu Total','Split','Catatan']];
+l.forEach(r=>r.laps.forEach((x,i)=>rows.push([new Date(r.date).toLocaleString('id-ID'),r.name,r.event,i+1,x.t,x.s,r.note])));
+const L='ABCDEFG',cell=(v,r,c)=>typeof v=='number'?`<c r="${L[c]}${r}"><v>${v}</v></c>`:`<c r="${L[c]}${r}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+const sheet='<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="20" customWidth="1"/><col min="2" max="3" width="24" customWidth="1"/><col min="4" max="6" width="13" customWidth="1"/><col min="7" max="7" width="50" customWidth="1"/></cols><sheetData>'+rows.map((r,i)=>`<row r="${i+1}">${r.map((v,c)=>cell(v,i+1,c)).join('')}</row>`).join('')+'</sheetData></worksheet>';
+const X='<?xml version="1.0" encoding="UTF-8"?>';
+const blob=zip({'[Content_Types].xml':X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+'_rels/.rels':X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+'xl/workbook.xml':X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Riwayat" sheetId="1" r:id="rId1"/></sheets></workbook>',
+'xl/_rels/workbook.xml.rels':X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+'xl/worksheets/sheet1.xml':sheet});
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='swim-splitter-'+new Date().toISOString().slice(0,10)+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)};
+$('#cog').onclick=()=>{$('#sUrl').value=cfg.url;$('#sKey').value=cfg.key;$('#sModal').classList.add('show')};
+$('#sCancel').onclick=()=>$('#sModal').classList.remove('show');
+$('#sOk').onclick=async()=>{cfg={url:$('#sUrl').value.trim(),key:$('#sKey').value.trim()};LS('ss_cfg',cfg);
+try{if(cfg.url)await api({action:'ping'});toast(cfg.url?'Terhubung ✓':'Mode lokal');$('#sModal').classList.remove('show');sync(true)}catch(e){toast('Gagal: '+e.message)}};
+$('#sy').onclick=()=>cfg.url?sync():toast('Isi pengaturan ⚙️ dulu');
+window.addEventListener('online',()=>sync(true));
+draw();sync(true);
+</script></body></html>
